@@ -35,7 +35,7 @@
 
 ```powershell
 cd "D:\path\to\your\vault\.obsidian\plugins"
-git clone https://github.com/your-name/obsidian-papergrid-publisher.git papergrid-publisher
+git clone https://github.com/yzfh-ty/obsidian-papergrid-publisher.git
 ```
 
 目录结构应类似：
