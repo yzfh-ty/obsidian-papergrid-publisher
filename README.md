@@ -18,24 +18,32 @@
 
 - Obsidian `1.5.0` 或更高版本
 - PaperGrid 需要启用插件文章 API
+- PaperGrid 原作者仓库：[xywml/PaperGrid](https://github.com/xywml/PaperGrid)
+- 支持本插件完整功能的改版仓库：[yzfh-ty/PaperGrid](https://github.com/yzfh-ty/PaperGrid)
 - 如果要使用分类、标签名称自动匹配或自动创建，PaperGrid 后端需要包含以下接口：
   - `GET /api/plugin/categories`
   - `POST /api/plugin/categories`
   - `GET /api/plugin/tags`
   - `POST /api/plugin/tags`
 
+注意：原版 PaperGrid 不一定包含本插件需要的文章发布时间、分类和标签插件接口。建议使用改版后的 [yzfh-ty/PaperGrid](https://github.com/yzfh-ty/PaperGrid)，否则部分功能可能不可用。
+
 ## 安装
 
-### 从压缩包安装
+直接把仓库拉取到 Obsidian 仓库的插件目录：
 
-1. 下载发布包 `papergrid-publisher-版本号.zip`。
-2. 解压到 Obsidian 仓库的插件目录：
+```powershell
+cd "D:\path\to\your\vault\.obsidian\plugins"
+git clone https://github.com/your-name/obsidian-papergrid-publisher.git papergrid-publisher
+```
+
+目录结构应类似：
 
 ```text
 你的仓库/.obsidian/plugins/papergrid-publisher
 ```
 
-3. 确保目录中包含这些文件：
+并确保其中包含这些文件：
 
 ```text
 main.js
@@ -44,7 +52,9 @@ styles.css
 README.md
 ```
 
-4. 打开 Obsidian 设置，进入“第三方插件”，启用 `PaperGrid Publisher`。
+然后打开 Obsidian 设置，进入“第三方插件”，启用 `PaperGrid Publisher`。
+
+如果你是从 GitHub Releases 下载压缩包，也可以把压缩包解压到同一个目录。
 
 ### 使用安装脚本
 
