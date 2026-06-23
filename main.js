@@ -15,12 +15,18 @@ const DEFAULT_SETTINGS = {
   language: 'zh',
   defaultStatus: 'DRAFT',
   defaultLocale: 'zh',
+  autoInitPropertiesOnCreate: false,
+  autoCategoryFromFolderOnCreate: false,
   updatePublishedAtOnSync: false,
+  pullFolderMode: 'folder',
+  pullFolder: 'PaperGrid',
+  pullGroupByCategory: false,
   linkedPosts: {},
 };
 
 const POST_STATUSES = ['DRAFT', 'PUBLISHED', 'ARCHIVED'];
 const AUTH_MODES = ['x-api-key', 'bearer'];
+const PULL_FOLDER_MODES = ['folder', 'vault-root', 'current-folder', 'current-root'];
 const STATUS_LABELS = {
   zh: {
     DRAFT: '草稿',
@@ -43,6 +49,7 @@ const UI_TEXT = {
     cmdCopyId: '复制博客文章ID',
     cmdEditProperties: '编辑 PaperGrid 笔记属性',
     cmdInitProperties: '初始化 PaperGrid 笔记属性',
+    cmdPullPublishedPosts: '拉取全部已发布文章',
     settingsTitle: 'PaperGrid 发布',
     baseUrlName: '博客地址',
     baseUrlDesc: '填写站点根地址，例如 http://localhost:6066',
@@ -52,10 +59,26 @@ const UI_TEXT = {
     authModeDesc: 'PaperGrid 同时支持 x-api-key 和 Authorization Bearer',
     defaultStatusName: '默认发布状态',
     defaultStatusDesc: '笔记属性里的状态会优先使用',
+    autoInitPropertiesOnCreateName: '新建笔记时自动初始化属性',
+    autoInitPropertiesOnCreateDesc: '开启后，新建 Markdown 笔记会自动补充 PaperGrid 常用属性',
+    autoCategoryFromFolderOnCreateName: '新建笔记时使用文件夹作为分类',
+    autoCategoryFromFolderOnCreateDesc: '开启后，自动初始化属性时会把父文件夹名写入分类；仓库根目录下的笔记不填写分类',
     updatePublishedAtOnSyncName: '同步时更新发布时间',
     updatePublishedAtOnSyncDesc: '开启后，同步命令会把文章状态设为已发布，并使用当前时间更新发布时间和笔记属性',
     defaultLocaleName: '默认语言',
     defaultLocaleDesc: '笔记属性里的语言会优先使用',
+    pullFolderModeName: '拉取保存位置',
+    pullFolderModeDesc: '选择拉取文章时新建笔记保存到哪里',
+    pullFolderModeOptions: {
+      folder: '指定目录',
+      'vault-root': '仓库根目录',
+      'current-folder': '当前笔记所在目录',
+      'current-root': '当前笔记顶层目录',
+    },
+    pullFolderName: '拉取保存目录',
+    pullFolderDesc: '当保存位置为“指定目录”时使用，留空时使用 PaperGrid',
+    pullGroupByCategoryName: '按分类创建子目录',
+    pullGroupByCategoryDesc: '开启后，拉取文章会按分类保存到子目录；没有分类时保存到“未分类”',
     helpTitle: '笔记属性',
     helpFields: [
       ['标题', 'title'],
@@ -75,6 +98,9 @@ const UI_TEXT = {
     languageName: '界面语言',
     languageDesc: '影响设置页、命令面板名称和新写入的笔记属性',
     languageChanged: '界面语言已保存；命令面板名称如未立即变化，请重载插件',
+    pullConfirmTitle: '拉取已发布文章',
+    pullConfirmMessage: '将从 PaperGrid 拉取全部已发布文章。同一博客文章ID的本地笔记会被远端内容覆盖。',
+    pullConfirmText: '开始拉取',
   },
   en: {
     cmdCreate: 'Create PaperGrid post',
@@ -84,6 +110,7 @@ const UI_TEXT = {
     cmdCopyId: 'Copy blog post ID',
     cmdEditProperties: 'Edit PaperGrid note properties',
     cmdInitProperties: 'Initialize PaperGrid note properties',
+    cmdPullPublishedPosts: 'Pull all published posts',
     settingsTitle: 'PaperGrid Publisher',
     baseUrlName: 'Blog URL',
     baseUrlDesc: 'Site root URL, for example http://localhost:6066',
@@ -93,10 +120,26 @@ const UI_TEXT = {
     authModeDesc: 'PaperGrid supports both x-api-key and Authorization Bearer',
     defaultStatusName: 'Default publish status',
     defaultStatusDesc: 'Overridden by note property 状态 / status',
+    autoInitPropertiesOnCreateName: 'Auto-initialize new notes',
+    autoInitPropertiesOnCreateDesc: 'When enabled, new Markdown notes automatically get the common PaperGrid properties.',
+    autoCategoryFromFolderOnCreateName: 'Use folder as category',
+    autoCategoryFromFolderOnCreateDesc: 'When enabled, auto-initialized notes use their parent folder name as the category. Notes in the vault root leave category empty.',
     updatePublishedAtOnSyncName: 'Update published time on sync',
     updatePublishedAtOnSyncDesc: 'When enabled, Sync sets the post to Published and updates publishedAt with the current time.',
     defaultLocaleName: 'Default locale',
     defaultLocaleDesc: 'Overridden by note property 语言 / locale / lang',
+    pullFolderModeName: 'Pull destination',
+    pullFolderModeDesc: 'Choose where newly pulled notes are saved.',
+    pullFolderModeOptions: {
+      folder: 'Specific folder',
+      'vault-root': 'Vault root',
+      'current-folder': 'Current note folder',
+      'current-root': 'Current note top folder',
+    },
+    pullFolderName: 'Pull folder',
+    pullFolderDesc: 'Used when destination is Specific folder. Empty uses PaperGrid.',
+    pullGroupByCategoryName: 'Group by category',
+    pullGroupByCategoryDesc: 'When enabled, pulled posts are saved into category subfolders. Uncategorized posts use 未分类.',
     helpTitle: 'Note properties',
     helpFields: [
       ['标题', 'title'],
@@ -116,6 +159,9 @@ const UI_TEXT = {
     languageName: 'Interface language',
     languageDesc: 'Controls settings text, command names, and newly written note property keys.',
     languageChanged: 'Interface language saved. Reload the plugin if command palette names do not update immediately.',
+    pullConfirmTitle: 'Pull published posts',
+    pullConfirmMessage: 'This pulls all published PaperGrid posts. Local notes with the same blog post ID will be overwritten with remote content.',
+    pullConfirmText: 'Pull posts',
   },
 };
 
@@ -184,6 +230,18 @@ module.exports = class PaperGridPublisherPlugin extends Plugin {
       name: text.cmdInitProperties,
       checkCallback: (checking) => this.withCurrentMarkdownFile(checking, (file) => this.initPostProperties(file)),
     });
+
+    this.addCommand({
+      id: 'papergrid-pull-published-posts',
+      name: text.cmdPullPublishedPosts,
+      callback: () => this.confirmPullPublishedPosts(),
+    });
+
+    this.registerEvent(this.app.vault.on('create', (file) => {
+      this.handleFileCreate(file).catch((error) => {
+        console.error(error);
+      });
+    }));
 
     this.addSettingTab(new PaperGridPublisherSettingTab(this.app, this));
   }
@@ -328,7 +386,16 @@ module.exports = class PaperGridPublisherPlugin extends Plugin {
     new PaperGridPropertiesModal(this.app, file, this.getEffectiveLanguage(), this).open();
   }
 
-  async initPostProperties(file) {
+  async handleFileCreate(file) {
+    if (!this.settings.autoInitPropertiesOnCreate) return;
+    if (!file || file.extension !== 'md') return;
+    await this.initPostProperties(file, {
+      categoryFromFolder: Boolean(this.settings.autoCategoryFromFolderOnCreate),
+      silent: true,
+    });
+  }
+
+  async initPostProperties(file, options = {}) {
     await this.app.fileManager.processFrontMatter(file, (frontmatter) => {
       const keys = getWritePropertyKeys(this.getEffectiveLanguage());
       if (!firstFrontmatterString(frontmatter, FIELDS.title)) frontmatter[keys.title] = file.basename;
@@ -336,14 +403,135 @@ module.exports = class PaperGridPublisherPlugin extends Plugin {
       if (!firstExistingFrontmatterValue(frontmatter, FIELDS.coverImage)) frontmatter[keys.coverImage] = '';
       if (!firstFrontmatterString(frontmatter, FIELDS.status)) frontmatter[keys.status] = normalizeStatus(this.settings.defaultStatus);
       if (!firstFrontmatterString(frontmatter, FIELDS.locale)) frontmatter[keys.locale] = this.settings.defaultLocale || 'zh';
-      if (!firstExistingFrontmatterValue(frontmatter, FIELDS.category)) frontmatter[keys.category] = '';
+      if (!firstExistingFrontmatterValue(frontmatter, FIELDS.category)) {
+        frontmatter[keys.category] = options.categoryFromFolder ? getFileParentFolderName(file) : '';
+      }
       if (!firstExistingFrontmatterValue(frontmatter, FIELDS.tags)) frontmatter[keys.tags] = [];
       if (!firstFrontmatterString(frontmatter, FIELDS.createdAt)) frontmatter[keys.createdAt] = formatReadableDate(new Date());
       if (!firstExistingFrontmatterValue(frontmatter, FIELDS.publishedAt)) frontmatter[keys.publishedAt] = '';
       if (!firstExistingFrontmatterValue(frontmatter, FIELDS.isProtected)) frontmatter[keys.isProtected] = false;
       if (!firstExistingFrontmatterValue(frontmatter, FIELDS.password)) frontmatter[keys.password] = '';
     });
-    new Notice('已初始化 PaperGrid 笔记属性');
+    if (!options.silent) new Notice('已初始化 PaperGrid 笔记属性');
+  }
+
+  confirmPullPublishedPosts() {
+    const text = getUiText(this.getEffectiveLanguage());
+    new ConfirmModal(this.app, {
+      title: text.pullConfirmTitle,
+      message: text.pullConfirmMessage,
+      confirmText: text.pullConfirmText,
+      onConfirm: async () => {
+        try {
+          await this.pullPublishedPosts();
+        } catch (error) {
+          console.error(error);
+          new Notice(errorMessage(error));
+        }
+      },
+    }).open();
+  }
+
+  async pullPublishedPosts() {
+    this.ensureConfigured();
+    const activeFile = this.app.workspace.getActiveFile();
+    const posts = await this.fetchAllPublishedPosts();
+    if (posts.length === 0) {
+      new Notice('没有可拉取的已发布文章');
+      return;
+    }
+
+    const existingByPostId = this.findMarkdownFilesByPostId();
+    let created = 0;
+    let updated = 0;
+
+    for (const summary of posts) {
+      const data = await this.request('GET', `/api/plugin/posts/${encodeURIComponent(summary.id)}`);
+      const post = assertPostResponse(data);
+      const existingFile = existingByPostId.get(post.id);
+      const targetFolder = await this.ensurePullFolder(post, activeFile);
+      const file = existingFile || await this.createPulledPostFile(targetFolder, post);
+      await this.writePulledPostFile(file, post);
+      await this.setLinkedPostId(file, post.id);
+      existingByPostId.set(post.id, file);
+      if (existingFile) {
+        updated += 1;
+      } else {
+        created += 1;
+      }
+    }
+
+    new Notice(`已拉取 ${posts.length} 篇已发布文章：新建 ${created}，更新 ${updated}`);
+  }
+
+  async fetchAllPublishedPosts() {
+    const posts = [];
+    let page = 1;
+    const limit = 50;
+
+    while (true) {
+      const data = await this.request('GET', `/api/plugin/posts?status=PUBLISHED&page=${page}&limit=${limit}`);
+      const pagePosts = Array.isArray(data.posts) ? data.posts : [];
+      posts.push(...pagePosts);
+
+      const pagination = data.pagination || {};
+      const totalPages = Number(pagination.totalPages || 0);
+      if (totalPages > 0 ? page >= totalPages : pagePosts.length < limit) break;
+      page += 1;
+    }
+
+    return posts;
+  }
+
+  async ensurePullFolder(post, activeFile) {
+    const baseFolder = this.getPullBaseFolder(activeFile);
+    const folderPath = this.settings.pullGroupByCategory
+      ? joinVaultPath(baseFolder, sanitizeFileName(post && post.category && post.category.name ? post.category.name : '未分类'))
+      : baseFolder;
+    const parts = folderPath.split('/').filter(Boolean);
+    let current = '';
+    for (const part of parts) {
+      current = current ? `${current}/${part}` : part;
+      const existing = this.app.vault.getAbstractFileByPath(current);
+      if (!existing) await this.app.vault.createFolder(current);
+    }
+    return folderPath;
+  }
+
+  getPullBaseFolder(activeFile) {
+    const mode = PULL_FOLDER_MODES.includes(this.settings.pullFolderMode)
+      ? this.settings.pullFolderMode
+      : DEFAULT_SETTINGS.pullFolderMode;
+
+    if (mode === 'vault-root') return '';
+    if (mode === 'current-folder') return getFileFolderPath(activeFile);
+    if (mode === 'current-root') return getFileRootFolderPath(activeFile);
+    return normalizeVaultFolder(this.settings.pullFolder) || DEFAULT_SETTINGS.pullFolder;
+  }
+
+  findMarkdownFilesByPostId() {
+    const result = new Map();
+    for (const file of this.app.vault.getMarkdownFiles()) {
+      const frontmatter = getFrontmatter(this.app, file);
+      const postId = firstFrontmatterString(frontmatter, FIELDS.postId);
+      if (postId && !result.has(postId)) result.set(postId, file);
+    }
+    return result;
+  }
+
+  async createPulledPostFile(folderPath, post) {
+    const baseName = sanitizeFileName(post.title || post.slug || post.id);
+    let path = joinVaultPath(folderPath, `${baseName}.md`);
+    let index = 2;
+    while (this.app.vault.getAbstractFileByPath(path)) {
+      path = joinVaultPath(folderPath, `${baseName}-${index}.md`);
+      index += 1;
+    }
+    return await this.app.vault.create(path, buildPulledPostMarkdown(post, this.getEffectiveLanguage()));
+  }
+
+  async writePulledPostFile(file, post) {
+    await this.app.vault.modify(file, buildPulledPostMarkdown(post, this.getEffectiveLanguage()));
   }
 
   async resolveTaxonomies(note) {
@@ -626,6 +814,104 @@ function getWritePropertyKeys(language) {
     password: '文章密码',
     postId: '博客文章ID',
   };
+}
+
+function buildPulledPostMarkdown(post, language) {
+  const keys = getWritePropertyKeys(language);
+  const frontmatter = {};
+  frontmatter[keys.title] = post.title || '';
+  if (post.excerpt) frontmatter[keys.excerpt] = post.excerpt;
+  if (post.coverImage) frontmatter[keys.coverImage] = post.coverImage;
+  if (post.status) frontmatter[keys.status] = post.status;
+  if (post.locale) frontmatter[keys.locale] = post.locale;
+  if (post.category && post.category.name) frontmatter[keys.category] = post.category.name;
+
+  const tags = Array.isArray(post.postTags)
+    ? post.postTags.map((item) => item && item.tag && item.tag.name).filter(Boolean)
+    : [];
+  if (tags.length > 0) frontmatter[keys.tags] = tags;
+
+  if (post.createdAt) frontmatter[keys.createdAt] = formatReadableDate(post.createdAt);
+  if (post.publishedAt) frontmatter[keys.publishedAt] = formatReadableDate(post.publishedAt);
+  frontmatter[keys.isProtected] = Boolean(post.isProtected);
+  frontmatter[keys.password] = '';
+  frontmatter[keys.postId] = post.id;
+
+  const content = normalizeString(post.content);
+  return `${serializeYamlFrontmatter(frontmatter)}\n${content}\n`;
+}
+
+function serializeYamlFrontmatter(frontmatter) {
+  const lines = ['---'];
+  for (const [key, value] of Object.entries(frontmatter)) {
+    if (Array.isArray(value)) {
+      lines.push(`${key}:`);
+      for (const item of value) {
+        lines.push(`  - ${yamlScalar(item)}`);
+      }
+    } else {
+      lines.push(`${key}: ${yamlScalar(value)}`);
+    }
+  }
+  lines.push('---');
+  return lines.join('\n');
+}
+
+function yamlScalar(value) {
+  if (typeof value === 'boolean') return value ? 'true' : 'false';
+  if (typeof value === 'number') return String(value);
+  if (value === null || value === undefined) return '""';
+  const text = String(value);
+  if (!text) return '""';
+  return `"${text.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r?\n/g, '\\n')}"`;
+}
+
+function sanitizeFileName(value) {
+  const fallback = 'untitled';
+  const name = normalizeString(value)
+    .replace(/[\\/:*?"<>|#^[\]]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[. ]+$/g, '');
+  return (name || fallback).slice(0, 120);
+}
+
+function normalizeVaultFolder(value) {
+  return normalizeString(value)
+    .replace(/\\/g, '/')
+    .split('/')
+    .map((part) => sanitizeFileName(part))
+    .filter(Boolean)
+    .join('/');
+}
+
+function joinVaultPath(...parts) {
+  return parts
+    .map((part) => normalizeString(part).replace(/\\/g, '/'))
+    .flatMap((part) => part.split('/'))
+    .filter(Boolean)
+    .join('/');
+}
+
+function getFileFolderPath(file) {
+  if (!file || !file.path) return '';
+  const parts = file.path.split('/');
+  parts.pop();
+  return normalizeVaultFolder(parts.join('/'));
+}
+
+function getFileParentFolderName(file) {
+  const folderPath = getFileFolderPath(file);
+  const parts = folderPath.split('/').filter(Boolean);
+  return parts.length > 0 ? parts[parts.length - 1] : '';
+}
+
+function getFileRootFolderPath(file) {
+  if (!file || !file.path) return '';
+  const parts = file.path.split('/').filter(Boolean);
+  if (parts.length <= 1) return '';
+  const firstPart = parts[0] || '';
+  return normalizeVaultFolder(firstPart);
 }
 
 function deleteAlternateKeys(frontmatter, keys, keepKey) {
@@ -1024,6 +1310,30 @@ class PaperGridPublisherSettingTab extends PluginSettingTab {
       });
 
     new Setting(containerEl)
+      .setName(text.autoInitPropertiesOnCreateName)
+      .setDesc(text.autoInitPropertiesOnCreateDesc)
+      .addToggle((toggle) => {
+        toggle
+          .setValue(Boolean(this.plugin.settings.autoInitPropertiesOnCreate))
+          .onChange(async (value) => {
+            this.plugin.settings.autoInitPropertiesOnCreate = value;
+            await this.plugin.saveSettings();
+          });
+      });
+
+    new Setting(containerEl)
+      .setName(text.autoCategoryFromFolderOnCreateName)
+      .setDesc(text.autoCategoryFromFolderOnCreateDesc)
+      .addToggle((toggle) => {
+        toggle
+          .setValue(Boolean(this.plugin.settings.autoCategoryFromFolderOnCreate))
+          .onChange(async (value) => {
+            this.plugin.settings.autoCategoryFromFolderOnCreate = value;
+            await this.plugin.saveSettings();
+          });
+      });
+
+    new Setting(containerEl)
       .setName(text.defaultLocaleName)
       .setDesc(text.defaultLocaleDesc)
       .addText((input) => {
@@ -1032,6 +1342,50 @@ class PaperGridPublisherSettingTab extends PluginSettingTab {
           .setValue(this.plugin.settings.defaultLocale)
           .onChange(async (value) => {
             this.plugin.settings.defaultLocale = value.trim() || 'zh';
+            await this.plugin.saveSettings();
+          });
+      });
+
+    new Setting(containerEl)
+      .setName(text.pullFolderModeName)
+      .setDesc(text.pullFolderModeDesc)
+      .addDropdown((dropdown) => {
+        for (const mode of PULL_FOLDER_MODES) {
+          dropdown.addOption(mode, text.pullFolderModeOptions[mode]);
+        }
+        dropdown
+          .setValue(PULL_FOLDER_MODES.includes(this.plugin.settings.pullFolderMode)
+            ? this.plugin.settings.pullFolderMode
+            : DEFAULT_SETTINGS.pullFolderMode)
+          .onChange(async (value) => {
+            this.plugin.settings.pullFolderMode = PULL_FOLDER_MODES.includes(value)
+              ? value
+              : DEFAULT_SETTINGS.pullFolderMode;
+            await this.plugin.saveSettings();
+          });
+      });
+
+    new Setting(containerEl)
+      .setName(text.pullFolderName)
+      .setDesc(text.pullFolderDesc)
+      .addText((input) => {
+        input
+          .setPlaceholder(DEFAULT_SETTINGS.pullFolder)
+          .setValue(this.plugin.settings.pullFolder || DEFAULT_SETTINGS.pullFolder)
+          .onChange(async (value) => {
+            this.plugin.settings.pullFolder = normalizeVaultFolder(value) || DEFAULT_SETTINGS.pullFolder;
+            await this.plugin.saveSettings();
+          });
+      });
+
+    new Setting(containerEl)
+      .setName(text.pullGroupByCategoryName)
+      .setDesc(text.pullGroupByCategoryDesc)
+      .addToggle((toggle) => {
+        toggle
+          .setValue(Boolean(this.plugin.settings.pullGroupByCategory))
+          .onChange(async (value) => {
+            this.plugin.settings.pullGroupByCategory = value;
             await this.plugin.saveSettings();
           });
       });
