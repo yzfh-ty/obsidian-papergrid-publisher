@@ -1,0 +1,17 @@
+{
+  "name": "obsidian-papergrid-publisher",
+  "version": "0.2.2",
+  "private": true,
+  "description": "Obsidian plugin for publishing notes to PaperGrid through the plugin post API.",
+  "main": "main.js",
+  "scripts": {
+    "check": "node --check main.js"
+  },
+  "keywords": [
+    "obsidian",
+    "papergrid",
+    "blog"
+  ],
+  "license": "MIT",
+  "devDependencies": {}
+}

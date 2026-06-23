@@ -1,0 +1,10 @@
+{
+  "id": "papergrid-publisher",
+  "name": "PaperGrid Publisher",
+  "version": "0.2.2",
+  "minAppVersion": "1.5.0",
+  "description": "Publish and manage Obsidian notes through the PaperGrid plugin post API.",
+  "author": "Codex",
+  "authorUrl": "",
+  "isDesktopOnly": false
+}

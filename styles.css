@@ -1,0 +1,60 @@
+.papergrid-publisher-warning {
+  color: var(--text-warning);
+}
+
+.papergrid-publisher-muted {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.papergrid-publisher-help {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  background: var(--background-secondary);
+}
+
+.papergrid-publisher-help-title {
+  margin-bottom: 10px;
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+  font-weight: 600;
+}
+
+.papergrid-publisher-help-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.papergrid-publisher-help-field {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--background-primary);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  line-height: 1.5;
+}
+
+.papergrid-publisher-help-label {
+  color: var(--text-normal);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.papergrid-publisher-help-key {
+  overflow-wrap: anywhere;
+  font-family: var(--font-monospace);
+}
+
+.papergrid-publisher-help-note {
+  margin-top: 10px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  line-height: 1.5;
+}
